@@ -29,16 +29,33 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Check project files
-        run: ls -la
+      - name: Find project
+        id: find
+        run: |
+          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
+            Z=$(ls FFMicPlayer_LiveVoice.zip 2>/dev/null | head -1)
+            if [ -n "$Z" ]; then
+              mkdir -p _proj && unzip -o "$Z" -d _proj
+            fi
+          fi
+          S=$(find . -maxdepth 3 \( -name settings.gradle -o -name settings.gradle.kts \) -not -path './_proj/_proj/*' | head -1)
+          if [ -z "$S" ]; then
+            echo "settings.gradle paoa jay ni. Repo structure:"
+            find . -maxdepth 3 -not -path './.git/*' | head -80
+            exit 1
+          fi
+          D=$(dirname "$S")
+          echo "Project dir: $D"
+          echo "dir=$D" >> "$GITHUB_OUTPUT"
 
       - name: Build APK
+        working-directory: ${{ steps.find.outputs.dir }}
         run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FFMicPlayer-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.find.outputs.dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
