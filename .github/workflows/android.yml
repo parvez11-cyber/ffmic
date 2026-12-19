@@ -29,10 +29,8 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Project
-        run: |
-          unzip -o FFMicPlayer.zip -d .
-          ls -la
+      - name: Check project files
+        run: ls -la
 
       - name: Build APK
         run: gradle --no-daemon assembleDebug
